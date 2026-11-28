@@ -264,79 +264,6 @@ try{chats=JSON.parse(localStorage.getItem('luma-chats')||'[]');if(!Array.isArray
 try{const stored=JSON.parse(localStorage.getItem('luma-settings')||'{}');settings={...settings,...stored};}catch{}
 renderHistory();loadModels();checkHealth();
 </script>
-<!-- LUMA UNIVERSAL TRANSCRIBER (COMPUTER + PHONE, INSTANT START) -->
-<style>
-  #luma-transcriber * { box-sizing: border-box; font-family: "DM Sans", sans-serif; }
-  #openTranscriber:hover { border-color: #a78bfa !important; background: #29213e !important; color: #fff !important; }
-  #lt-output::-webkit-scrollbar { width: 6px; }
-  #lt-output::-webkit-scrollbar-track { background: transparent; }
-  #lt-output::-webkit-scrollbar-thumb { background: #39334f; border-radius: 20px; }
-  .lt-btn { border: 1px solid #292941; background: #171625; color: #f4f2ff; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; }
-  .lt-btn:hover:not(:disabled) { border-color: #a78bfa; background: #221f35; }
-  .lt-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .lt-btn-primary { background: linear-gradient(135deg, #b49aff, #8b5cf6); border: 0; color: #fff; box-shadow: 0 4px 16px rgba(139, 92, 246, 0.35); }
-  .lt-recording { background: linear-gradient(135deg, #ec4899, #e11d48) !important; animation: lt-pulse 1.4s infinite; }
-  #lt-lang { width: 100%; border: 1px solid #292941; border-radius: 10px; background: #0e0e19; color: #e9e3fa; padding: 9px 10px; font-size: 13px; font-weight: 600; outline: none; }
-  @keyframes lt-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.5); } 50% { box-shadow: 0 0 0 7px rgba(236, 72, 153, 0); } }
-</style>
-
-<div id="luma-transcriber" style="display:none; position:fixed; bottom:84px; right:24px; width:min(355px, calc(100vw - 32px)); background:rgba(17, 17, 30, 0.96); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:#f4f2ff; border:1px solid #37324e; border-radius:18px; flex-direction:column; box-shadow:0 18px 50px rgba(0, 0, 0, 0.75), 0 0 25px rgba(167, 139, 250, 0.14); z-index:999999; overflow:hidden;">
-  
-  <!-- Draggable Header (Mouse + Touch) -->
-  <div id="lt-header" style="padding:12px 15px; background:linear-gradient(110deg, #1b1830, #11111e); border-bottom:1px solid #292941; display:flex; justify-content:space-between; align-items:center; cursor:grab; user-select:none; touch-action:none;">
-    <div style="display:flex; align-items:center; gap:9px;">
-      <span id="lt-dot" style="width:8px; height:8px; border-radius:50%; background:#e879f9; box-shadow:0 0 10px #e879f9;"></span>
-      <div>
-        <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; letter-spacing:-0.3px;">Luma Transcriber</div>
-        <div id="lt-status" style="font-size:11px; color:#c4b5fd;">Ready • Instant Voice & Audio</div>
-      </div>
-    </div>
-    <button id="lt-close" title="Close" style="border:1px solid #292941; background:#171625; color:#ded8ef; border-radius:8px; width:28px; height:28px; cursor:pointer; font-size:16px; line-height:1;">×</button>
-  </div>
-
-  <!-- Body -->
-  <div style="padding:14px; display:flex; flex-direction:column; gap:10px;">
-    
-    <!-- Language Selector -->
-    <select id="lt-lang" aria-label="Transcription language">
-      <option value="pt-BR">🇧🇷 Portuguese (Brasil)</option>
-      <option value="pt-PT">🇵🇹 Portuguese (Portugal)</option>
-      <option value="en-US">🇺🇸 English (US)</option>
-      <option value="es-ES">🇪🇸 Spanish (Español)</option>
-      <option value="fr-FR">🇫🇷 French (Français)</option>
-      <option value="de-DE">🇩🇪 German (Deutsch)</option>
-      <option value="it-IT">🇮🇹 Italian (Italiano)</option>
-      <option value="ja-JP">🇯🇵 Japanese (日本語)</option>
-      <option value="ko-KR">🇰🇷 Korean (한국어)</option>
-      <option value="zh-CN">🇨🇳 Chinese (中文)</option>
-      <option value="ru-RU">🇷🇺 Russian (Русский)</option>
-      <option value="ar-SA">🇸🇦 Arabic (العربية)</option>
-      <option value="hi-IN">🇮🇳 Hindi (हिन्दी)</option>
-    </select>
-
-    <!-- Record & Upload -->
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <button type="button" id="lt-rec-btn" class="lt-btn lt-btn-primary">
-        <span>🎙</span> <span id="lt-rec-label">Record Mic</span>
-      </button>
-      <label id="lt-file-label" class="lt-btn" style="margin:0;">
-        <span>📁</span> Upload Audio
-        <input type="file" id="lt-file" accept="audio/*,video/*" hidden />
-      </label>
-    </div>
-
-    <!-- Transcript Output -->
-    <textarea id="lt-output" rows="4" placeholder="Speak into your mic or upload an audio file..." style="width:100%; resize:vertical; min-height:95px; max-height:220px; border:1px solid #292941; border-radius:12px; background:#0e0e19; color:#f4f2ff; padding:10px 12px; font-size:14px; line-height:1.5; outline:none;"></textarea>
-
-    <!-- Actions -->
-    <div style="display:flex; gap:8px;">
-      <button type="button" id="lt-clear" class="lt-btn">Clear</button>
-      <button type="button" id="lt-copy" class="lt-btn">Copy</button>
-      <button type="button" id="lt-send-luma" class="lt-btn lt-btn-primary" style="flex:1;">✦ Insert</button>
-    </div>
-  </div>
-</div>
-
 <script>
 (function() {
   const openBtn = document.getElementById('openTranscriber');
@@ -354,6 +281,8 @@ renderHistory();loadModels();checkHealth();
   const sendLumaBtn = document.getElementById('lt-send-luma');
 
   if (!openBtn || !box) return;
+
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   // --- 1. OPEN / CLOSE ---
   openBtn.addEventListener('click', () => {
@@ -397,16 +326,83 @@ renderHistory();loadModels();checkHealth();
   document.addEventListener('touchmove', (e) => { if (dragging) moveDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   document.addEventListener('touchend', () => { dragging = false; });
 
-  // --- 3. INSTANT LIVE MIC (WEB SPEECH API - WORKS ON DESKTOP & MOBILE) ---
+  // --- 3. MOBILE-SAFE LIVE MIC (FRESH INSTANCE PER PHRASE) ---
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null, isRecording = false, baseText = '';
+  let recognition = null, isRecording = false, baseText = '', restartTimer = null;
 
   function stopMic() {
     isRecording = false;
+    clearTimeout(restartTimer);
     recBtn.classList.remove('lt-recording');
     recLabel.textContent = 'Record Mic';
     if (recognition) {
-      try { recognition.stop(); } catch {}
+      try { recognition.abort(); } catch {}
+      recognition = null;
+    }
+  }
+
+  function startRecognitionSession() {
+    if (!isRecording) return;
+
+    // Always create a fresh instance so mobile browsers don't abort on reuse
+    const rec = new SpeechRecognition();
+    recognition = rec;
+    rec.lang = langSelect.value;
+    rec.continuous = !isMobile; // Mobile browsers are much more stable with continuous = false
+    rec.interimResults = true;
+
+    let sessionFinal = '';
+
+    rec.onstart = () => {
+      if (!isRecording) return;
+      recBtn.classList.add('lt-recording');
+      recLabel.textContent = 'Stop';
+      statusEl.textContent = 'Listening... speak now';
+    };
+
+    rec.onresult = (event) => {
+      let interim = '';
+      sessionFinal = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          sessionFinal += transcript;
+        } else {
+          interim += transcript;
+        }
+      }
+      const sep = baseText && !baseText.endsWith(' ') && !baseText.endsWith('\n') ? ' ' : '';
+      outputEl.value = baseText + sep + sessionFinal + interim;
+      outputEl.scrollTop = outputEl.scrollHeight;
+    };
+
+    rec.onerror = (e) => {
+      // Ignore harmless mobile pause/abort signals while recording is active
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      stopMic();
+      statusEl.textContent = e.error === 'not-allowed' ? 'Mic permission denied' : 'Mic error: ' + e.error;
+    };
+
+    rec.onend = () => {
+      if (sessionFinal) {
+        const sep = baseText && !baseText.endsWith(' ') && !baseText.endsWith('\n') ? ' ' : '';
+        baseText += sep + sessionFinal.trim();
+        outputEl.value = baseText;
+      }
+      // Cooldown prevents mobile browsers from blocking immediate mic re-acquisition
+      if (isRecording) {
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(() => {
+          if (isRecording) startRecognitionSession();
+        }, 250);
+      }
+    };
+
+    try {
+      rec.start();
+    } catch {
+      stopMic();
+      statusEl.textContent = 'Could not start microphone';
     }
   }
 
@@ -422,50 +418,12 @@ renderHistory();loadModels();checkHealth();
       return;
     }
 
-    recognition = new SpeechRecognition();
-    recognition.lang = langSelect.value;
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    baseText = outputEl.value ? outputEl.value + ' ' : '';
-
-    recognition.onstart = () => {
-      isRecording = true;
-      recBtn.classList.add('lt-recording');
-      recLabel.textContent = 'Stop';
-      statusEl.textContent = 'Listening... speak now';
-    };
-
-    recognition.onresult = (event) => {
-      let interim = '', finalChunk = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalChunk += transcript;
-        else interim += transcript;
-      }
-      if (finalChunk) baseText += finalChunk;
-      outputEl.value = baseText + interim;
-      outputEl.scrollTop = outputEl.scrollHeight;
-    };
-
-    recognition.onerror = (e) => {
-      stopMic();
-      statusEl.textContent = e.error === 'not-allowed' ? 'Mic permission denied' : 'Mic error: ' + e.error;
-    };
-
-    recognition.onend = () => {
-      if (isRecording) {
-        try { recognition.start(); } catch { stopMic(); }
-      }
-    };
-
-    try {
-      recognition.start();
-    } catch {
-      statusEl.textContent = 'Could not start microphone';
-    }
+    baseText = outputEl.value.trim();
+    isRecording = true;
+    startRecognitionSession();
   });
 
-  // --- 4. FILE UPLOAD TRANSCRIPTION (DYNAMIC WHISPER LOADER) ---
+  // --- 4. FILE UPLOAD TRANSCRIPTION ---
   let whisperPipeline = null;
 
   fileInput.addEventListener('change', async (e) => {
@@ -473,6 +431,7 @@ renderHistory();loadModels();checkHealth();
     fileInput.value = '';
     if (!file) return;
 
+    if (isRecording) stopMic();
     recBtn.disabled = true;
     try {
       if (!whisperPipeline) {
@@ -494,6 +453,7 @@ renderHistory();loadModels();checkHealth();
 
       const text = result.text.trim();
       outputEl.value = outputEl.value ? outputEl.value + '\n' + text : text;
+      baseText = outputEl.value;
       statusEl.textContent = 'Done • Ready';
     } catch (err) {
       statusEl.textContent = 'File transcription failed';
