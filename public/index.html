@@ -129,7 +129,15 @@ button,textarea{font:inherit}.app{display:grid;grid-template-columns:260px 1fr;h
     <div class="messages" id="messages" hidden></div>
   </section>
   <div class="composer-wrap">
-    <div class="composer"><textarea id="prompt" rows="1" placeholder="Message Luma…"></textarea><div class="composer-actions"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="send" id="send" aria-label="Send message"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-5 14-2-6-7-1Z"/><path d="m12 13 7-8"/></svg></button></div></div>
+    <div class="composer"><textarea id="prompt" rows="1" placeholder="Message Luma…"></textarea><div class="composer-actions">
+  <span class="hint">Enter to send · Shift + Enter for a new line</span>
+  <div style="display:flex; align-items:center; gap:8px;">
+    <button type="button" id="openTranscriber" title="Open Voice & Audio Transcriber" aria-label="Open Transcriber" style="width:36px; height:36px; border:1px solid #37324e; border-radius:11px; background:#1c1930; color:#d8c9ff; display:grid; place-items:center; cursor:pointer; transition:.15s;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+    </button>
+    <button class="send" id="send" aria-label="Send message"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-5 14-2-6-7-1Z"/><path d="m12 13 7-8"/></svg></button>
+  </div>
+</div>
     <div class="disclaimer">Luma can make mistakes. Check important information.</div>
   </div>
 </main>
