@@ -99,17 +99,6 @@ button,textarea{font:inherit}.app{display:grid;grid-template-columns:260px 1fr;h
 </style>
 </head>
 <body>
- 
-        const data = await response.json();
-        if (data.error) throw new Error(data.error.message);
-
-        outputEl.value = data.candidates[0].content.parts[0].text;
-        statusEl.textContent = 'Done!';
-      } catch (err) {
-        statusEl.textContent = 'Error: ' + err.message;
-      }
-    };
-  }
 </script>
 <div class="app">
 <aside class="sidebar">
