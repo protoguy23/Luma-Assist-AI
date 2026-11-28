@@ -282,18 +282,34 @@ renderHistory();loadModels();checkHealth();
   @keyframes lt-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.5); } 50% { box-shadow: 0 0 0 7px rgba(236, 72, 153, 0); } }
 </style>
 
-<div id="luma-transcriber" style="display:none; position:fixed; bottom:95px; right:36px; width:355px; background:rgba(17, 17, 30, 0.94); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:#f4f2ff; border:1px solid #37324e; border-radius:18px; flex-direction:column; box-shadow:0 18px 50px rgba(0, 0, 0, 0.7), 0 0 25px rgba(167, 139, 250, 0.14); z-index:999999; overflow:hidden;">
+<!-- LUMA MOBILE + DESKTOP MULTILINGUAL TRANSCRIBER WIDGET -->
+<style>
+  #luma-transcriber * { box-sizing: border-box; font-family: "DM Sans", sans-serif; }
+  #openTranscriber:hover { border-color: #a78bfa !important; background: #29213e !important; color: #fff !important; }
+  #lt-output::-webkit-scrollbar { width: 6px; }
+  #lt-output::-webkit-scrollbar-track { background: transparent; }
+  #lt-output::-webkit-scrollbar-thumb { background: #39334f; border-radius: 20px; }
+  .lt-btn { border: 1px solid #292941; background: #171625; color: #f4f2ff; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; }
+  .lt-btn:hover:not(:disabled) { border-color: #a78bfa; background: #221f35; }
+  .lt-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .lt-btn-primary { background: linear-gradient(135deg, #b49aff, #8b5cf6); border: 0; color: #fff; box-shadow: 0 4px 16px rgba(139, 92, 246, 0.35); }
+  .lt-recording { background: linear-gradient(135deg, #ec4899, #e11d48) !important; animation: lt-pulse 1.4s infinite; }
+  #lt-lang { width: 100%; border: 1px solid #292941; border-radius: 10px; background: #0e0e19; color: #e9e3fa; padding: 9px 10px; font-size: 13px; font-weight: 600; outline: none; }
+  @keyframes lt-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.5); } 50% { box-shadow: 0 0 0 7px rgba(236, 72, 153, 0); } }
+</style>
+
+<div id="luma-transcriber" style="display:none; position:fixed; bottom:84px; right:16px; width:min(355px, calc(100vw - 32px)); background:rgba(17, 17, 30, 0.96); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:#f4f2ff; border:1px solid #37324e; border-radius:18px; flex-direction:column; box-shadow:0 18px 50px rgba(0, 0, 0, 0.75), 0 0 25px rgba(167, 139, 250, 0.14); z-index:999999; overflow:hidden;">
   
-  <!-- Draggable Header -->
-  <div id="lt-header" style="padding:12px 15px; background:linear-gradient(110deg, #1b1830, #11111e); border-bottom:1px solid #292941; display:flex; justify-content:space-between; align-items:center; cursor:grab; user-select:none;">
+  <!-- Draggable Header (Mouse + Touch) -->
+  <div id="lt-header" style="padding:12px 15px; background:linear-gradient(110deg, #1b1830, #11111e); border-bottom:1px solid #292941; display:flex; justify-content:space-between; align-items:center; cursor:grab; user-select:none; touch-action:none;">
     <div style="display:flex; align-items:center; gap:9px;">
       <span id="lt-dot" style="width:8px; height:8px; border-radius:50%; background:#a78bfa; box-shadow:0 0 10px #a78bfa;"></span>
       <div>
         <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; letter-spacing:-0.3px;">Luma Transcriber</div>
-        <div id="lt-status" style="font-size:11px; color:#9292ad;">Click mic button to load Whisper...</div>
+        <div id="lt-status" style="font-size:11px; color:#9292ad;">Tap to load Whisper AI...</div>
       </div>
     </div>
-    <button id="lt-close" title="Close" style="border:1px solid #292941; background:#171625; color:#ded8ef; border-radius:8px; width:26px; height:26px; cursor:pointer; font-size:15px; line-height:1;">×</button>
+    <button id="lt-close" title="Close" style="border:1px solid #292941; background:#171625; color:#ded8ef; border-radius:8px; width:28px; height:28px; cursor:pointer; font-size:16px; line-height:1;">×</button>
   </div>
 
   <!-- Body -->
@@ -328,7 +344,7 @@ renderHistory();loadModels();checkHealth();
     </div>
 
     <!-- Transcript Output -->
-    <textarea id="lt-output" rows="5" placeholder="Your transcribed text will appear here..." style="width:100%; resize:vertical; min-height:105px; max-height:240px; border:1px solid #292941; border-radius:12px; background:#0e0e19; color:#f4f2ff; padding:10px 12px; font-size:13px; line-height:1.55; outline:none;"></textarea>
+    <textarea id="lt-output" rows="4" placeholder="Your transcribed text will appear here..." style="width:100%; resize:vertical; min-height:95px; max-height:220px; border:1px solid #292941; border-radius:12px; background:#0e0e19; color:#f4f2ff; padding:10px 12px; font-size:14px; line-height:1.5; outline:none;"></textarea>
 
     <!-- Actions -->
     <div style="display:flex; gap:8px;">
@@ -358,7 +374,7 @@ renderHistory();loadModels();checkHealth();
 
   let transcriber = null, loadingModel = false;
 
-  // --- 1. OPEN / CLOSE & LAZY-LOAD MULTILINGUAL WHISPER ---
+  // --- 1. OPEN / CLOSE ---
   openBtn.addEventListener('click', () => {
     const isHidden = box.style.display === 'none';
     box.style.display = isHidden ? 'flex' : 'none';
@@ -369,11 +385,11 @@ renderHistory();loadModels();checkHealth();
     box.style.display = 'none';
   });
 
-  // --- 2. DRAGGABLE LOGIC ---
+  // --- 2. MOUSE + TOUCH DRAGGING ---
   let dragging = false, offX = 0, offY = 0;
 
-  header.addEventListener('mousedown', (e) => {
-    if (e.target === closeBtn) return;
+  function startDrag(clientX, clientY, target) {
+    if (target === closeBtn) return;
     dragging = true;
     header.style.cursor = 'grabbing';
     const rect = box.getBoundingClientRect();
@@ -381,44 +397,48 @@ renderHistory();loadModels();checkHealth();
     box.style.right = 'auto';
     box.style.left = rect.left + 'px';
     box.style.top = rect.top + 'px';
-    offX = e.clientX - rect.left;
-    offY = e.clientY - rect.top;
-  });
+    offX = clientX - rect.left;
+    offY = clientY - rect.top;
+  }
 
-  document.addEventListener('mousemove', (e) => {
+  function moveDrag(clientX, clientY) {
     if (!dragging) return;
     const maxX = window.innerWidth - box.offsetWidth;
     const maxY = window.innerHeight - box.offsetHeight;
-    box.style.left = Math.max(0, Math.min(e.clientX - offX, maxX)) + 'px';
-    box.style.top = Math.max(0, Math.min(e.clientY - offY, maxY)) + 'px';
-  });
+    box.style.left = Math.max(0, Math.min(clientX - offX, maxX)) + 'px';
+    box.style.top = Math.max(0, Math.min(clientY - offY, maxY)) + 'px';
+  }
 
-  document.addEventListener('mouseup', () => {
-    dragging = false;
-    header.style.cursor = 'grab';
-  });
+  header.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY, e.target));
+  document.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+  document.addEventListener('mouseup', () => { dragging = false; header.style.cursor = 'grab'; });
 
-  // --- 3. LOAD MULTILINGUAL WHISPER-SMALL ---
+  header.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    startDrag(t.clientX, t.clientY, e.target);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
+    const t = e.touches[0];
+    moveDrag(t.clientX, t.clientY);
+  }, { passive: true });
+  document.addEventListener('touchend', () => { dragging = false; });
+
+  // --- 3. LOAD MOBILE-SAFE MULTILINGUAL WHISPER-BASE ---
   async function initWhisper() {
     loadingModel = true;
-    statusEl.textContent = 'Loading Multilingual AI (~150MB)...';
+    statusEl.textContent = 'Loading Multilingual AI (~75MB)...';
     try {
-      transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-small', {
-        dtype: 'q4',
-        device: 'webgpu'
+      // WASM/CPU is significantly more stable than WebGPU across mobile Safari & Android
+      transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
+        dtype: 'q4'
       });
-      enableUI('Ready • Multilingual GPU');
-    } catch {
-      try {
-        transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-small', {
-          dtype: 'q4'
-        });
-        enableUI('Ready • Multilingual CPU');
-      } catch {
-        statusEl.textContent = 'Model failed to load';
-        statusEl.style.color = '#e879f9';
-        loadingModel = false;
-      }
+      enableUI('Ready • Multilingual');
+    } catch (err) {
+      statusEl.textContent = 'Load failed (check HTTPS/RAM)';
+      statusEl.style.color = '#e879f9';
+      loadingModel = false;
+      console.error(err);
     }
   }
 
@@ -433,11 +453,23 @@ renderHistory();loadModels();checkHealth();
     fileLabel.style.pointerEvents = 'auto';
   }
 
+  // Safari/iOS-compatible audio decoder + 16kHz resampler
   async function decodeAudio(blob) {
     const arrayBuffer = await blob.arrayBuffer();
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-    return audioBuffer.getChannelData(0);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+
+    const targetRate = 16000;
+    const frameCount = Math.ceil(decoded.duration * targetRate);
+    const offlineCtx = new OfflineAudioContext(1, frameCount, targetRate);
+    const source = offlineCtx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offlineCtx.destination);
+    source.start(0);
+    const resampled = await offlineCtx.startRendering();
+    await audioCtx.close();
+    return resampled.getChannelData(0);
   }
 
   async function runTranscription(blob) {
@@ -452,21 +484,55 @@ renderHistory();loadModels();checkHealth();
         stride_length_s: 5,
         task: 'transcribe'
       };
-      if (selectedLang !== 'auto') {
-        options.language = selectedLang;
-      }
+      if (selectedLang !== 'auto') options.language = selectedLang;
 
       const result = await transcriber(audioData, options);
       const text = result.text.trim();
       outputEl.value = outputEl.value ? outputEl.value + '\n' + text : text;
       statusEl.textContent = 'Done • Ready';
     } catch (err) {
-      statusEl.textContent = 'Could not decode audio';
+      statusEl.textContent = 'Audio format error';
       console.error(err);
     }
     recBtn.disabled = false;
   }
 
-  // --- 4. MIC RECORDING &
+  // --- 4. CROSS-PLATFORM MIC RECORDING (iOS + ANDROID + DESKTOP) ---
+  let mediaRecorder, chunks = [], isRecording = false;
+
+  recBtn.addEventListener('click', async () => {
+    if (!isRecording) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = 'Mic requires HTTPS';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Pick supported format: mp4 for iOS Safari, webm for Android/Chrome
+        const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac']
+          .find(t => MediaRecorder.isTypeSupported(t)) || '';
+        
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        chunks = [];
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
+          await runTranscription(blob);
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        recBtn.classList.add('lt-recording');
+        recLabel.textContent = 'Stop';
+        statusEl.textContent = 'Listening...';
+      } catch (err) {
+        statusEl.textContent = 'Mic blocked or no HTTPS';
+        console.error(err);
+      }
+    } else {
+      mediaRecorder.stop();
+      isRecording = false;
+      recBtn.classList.remove('lt-recording');
+      recLabel.text
 </body>
 </html>
