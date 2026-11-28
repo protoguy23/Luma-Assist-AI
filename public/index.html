@@ -264,7 +264,7 @@ try{chats=JSON.parse(localStorage.getItem('luma-chats')||'[]');if(!Array.isArray
 try{const stored=JSON.parse(localStorage.getItem('luma-settings')||'{}');settings={...settings,...stored};}catch{}
 renderHistory();loadModels();checkHealth();
 </script>
-  <!-- LUMA DRAGGABLE IN-BROWSER TRANSCRIBER WIDGET -->
+<!-- LUMA MULTILINGUAL DRAGGABLE IN-BROWSER TRANSCRIBER WIDGET -->
 <style>
   #luma-transcriber * { box-sizing: border-box; font-family: "DM Sans", sans-serif; }
   #openTranscriber:hover { border-color: #a78bfa !important; background: #29213e !important; color: #fff !important; transform: translateY(-1px); }
@@ -277,10 +277,12 @@ renderHistory();loadModels();checkHealth();
   .lt-btn-primary { background: linear-gradient(135deg, #b49aff, #8b5cf6); border: 0; color: #fff; box-shadow: 0 4px 16px rgba(139, 92, 246, 0.35); }
   .lt-btn-primary:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
   .lt-recording { background: linear-gradient(135deg, #ec4899, #e11d48) !important; animation: lt-pulse 1.4s infinite; }
+  #lt-lang { width: 100%; border: 1px solid #292941; border-radius: 10px; background: #0e0e19; color: #e9e3fa; padding: 8px 10px; font-size: 12.5px; font-weight: 600; outline: none; cursor: pointer; }
+  #lt-lang:focus { border-color: #a78bfa; }
   @keyframes lt-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.5); } 50% { box-shadow: 0 0 0 7px rgba(236, 72, 153, 0); } }
 </style>
 
-<div id="luma-transcriber" style="display:none; position:fixed; bottom:95px; right:36px; width:350px; background:rgba(17, 17, 30, 0.94); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:#f4f2ff; border:1px solid #37324e; border-radius:18px; flex-direction:column; box-shadow:0 18px 50px rgba(0, 0, 0, 0.7), 0 0 25px rgba(167, 139, 250, 0.14); z-index:999999; overflow:hidden;">
+<div id="luma-transcriber" style="display:none; position:fixed; bottom:95px; right:36px; width:355px; background:rgba(17, 17, 30, 0.94); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:#f4f2ff; border:1px solid #37324e; border-radius:18px; flex-direction:column; box-shadow:0 18px 50px rgba(0, 0, 0, 0.7), 0 0 25px rgba(167, 139, 250, 0.14); z-index:999999; overflow:hidden;">
   
   <!-- Draggable Header -->
   <div id="lt-header" style="padding:12px 15px; background:linear-gradient(110deg, #1b1830, #11111e); border-bottom:1px solid #292941; display:flex; justify-content:space-between; align-items:center; cursor:grab; user-select:none;">
@@ -295,7 +297,26 @@ renderHistory();loadModels();checkHealth();
   </div>
 
   <!-- Body -->
-  <div style="padding:14px; display:flex; flex-direction:column; gap:11px;">
+  <div style="padding:14px; display:flex; flex-direction:column; gap:10px;">
+    
+    <!-- Language Selector -->
+    <select id="lt-lang" aria-label="Transcription language">
+      <option value="auto">🌐 Auto-detect language</option>
+      <option value="portuguese">🇧🇷 Portuguese (Português)</option>
+      <option value="english">🇺🇸 English</option>
+      <option value="spanish">🇪🇸 Spanish (Español)</option>
+      <option value="french">🇫🇷 French (Français)</option>
+      <option value="german">🇩🇪 German (Deutsch)</option>
+      <option value="italian">🇮🇹 Italian (Italiano)</option>
+      <option value="japanese">🇯🇵 Japanese (日本語)</option>
+      <option value="korean">🇰🇷 Korean (한국어)</option>
+      <option value="chinese">🇨🇳 Chinese (中文)</option>
+      <option value="russian">🇷🇺 Russian (Русский)</option>
+      <option value="arabic">🇸🇦 Arabic (العربية)</option>
+      <option value="hindi">🇮🇳 Hindi (हिन्दी)</option>
+    </select>
+
+    <!-- Record & Upload -->
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
       <button id="lt-rec-btn" class="lt-btn lt-btn-primary" disabled>
         <span>🎙</span> <span id="lt-rec-label">Record Mic</span>
@@ -306,8 +327,10 @@ renderHistory();loadModels();checkHealth();
       </label>
     </div>
 
+    <!-- Transcript Output -->
     <textarea id="lt-output" rows="5" placeholder="Your transcribed text will appear here..." style="width:100%; resize:vertical; min-height:105px; max-height:240px; border:1px solid #292941; border-radius:12px; background:#0e0e19; color:#f4f2ff; padding:10px 12px; font-size:13px; line-height:1.55; outline:none;"></textarea>
 
+    <!-- Actions -->
     <div style="display:flex; gap:8px;">
       <button id="lt-copy" class="lt-btn" style="flex:1;">Copy</button>
       <button id="lt-send-luma" class="lt-btn lt-btn-primary" style="flex:2;">✦ Insert into Prompt</button>
@@ -324,6 +347,7 @@ renderHistory();loadModels();checkHealth();
   const closeBtn = document.getElementById('lt-close');
   const statusEl = document.getElementById('lt-status');
   const dotEl = document.getElementById('lt-dot');
+  const langSelect = document.getElementById('lt-lang');
   const recBtn = document.getElementById('lt-rec-btn');
   const recLabel = document.getElementById('lt-rec-label');
   const fileInput = document.getElementById('lt-file');
@@ -334,7 +358,7 @@ renderHistory();loadModels();checkHealth();
 
   let transcriber = null, loadingModel = false;
 
-  // --- 1. OPEN / CLOSE & LAZY-LOAD WHISPER ---
+  // --- 1. OPEN / CLOSE & LAZY-LOAD MULTILINGUAL WHISPER ---
   openBtn.addEventListener('click', () => {
     const isHidden = box.style.display === 'none';
     box.style.display = isHidden ? 'flex' : 'none';
@@ -374,22 +398,22 @@ renderHistory();loadModels();checkHealth();
     header.style.cursor = 'grab';
   });
 
-  // --- 3. LOAD WHISPER IN BROWSER ---
+  // --- 3. LOAD MULTILINGUAL WHISPER-SMALL ---
   async function initWhisper() {
     loadingModel = true;
-    statusEl.textContent = 'Loading Whisper AI (~40MB)...';
+    statusEl.textContent = 'Loading Multilingual AI (~150MB)...';
     try {
-      transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny.en', {
+      transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-small', {
         dtype: 'q4',
         device: 'webgpu'
       });
-      enableUI('Ready • Local GPU');
+      enableUI('Ready • Multilingual GPU');
     } catch {
       try {
-        transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny.en', {
+        transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-small', {
           dtype: 'q4'
         });
-        enableUI('Ready • Local CPU');
+        enableUI('Ready • Multilingual CPU');
       } catch {
         statusEl.textContent = 'Model failed to load';
         statusEl.style.color = '#e879f9';
@@ -418,11 +442,21 @@ renderHistory();loadModels();checkHealth();
 
   async function runTranscription(blob) {
     if (!transcriber) return;
-    statusEl.textContent = 'Transcribing audio...';
+    statusEl.textContent = 'Transcribing...';
     recBtn.disabled = true;
     try {
       const audioData = await decodeAudio(blob);
-      const result = await transcriber(audioData, { chunk_length_s: 30, stride_length_s: 5 });
+      const selectedLang = langSelect.value;
+      const options = {
+        chunk_length_s: 30,
+        stride_length_s: 5,
+        task: 'transcribe'
+      };
+      if (selectedLang !== 'auto') {
+        options.language = selectedLang;
+      }
+
+      const result = await transcriber(audioData, options);
       const text = result.text.trim();
       outputEl.value = outputEl.value ? outputEl.value + '\n' + text : text;
       statusEl.textContent = 'Done • Ready';
@@ -433,59 +467,6 @@ renderHistory();loadModels();checkHealth();
     recBtn.disabled = false;
   }
 
-  // --- 4. MIC RECORDING & FILE UPLOAD ---
-  let mediaRecorder, chunks = [], isRecording = false;
-
-  recBtn.addEventListener('click', async () => {
-    if (!isRecording) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRecorder = new MediaRecorder(stream);
-        chunks = [];
-        mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
-        mediaRecorder.onstop = async () => {
-          stream.getTracks().forEach(t => t.stop());
-          const blob = new Blob(chunks, { type: 'audio/webm' });
-          await runTranscription(blob);
-        };
-        mediaRecorder.start();
-        isRecording = true;
-        recBtn.classList.add('lt-recording');
-        recLabel.textContent = 'Stop';
-        statusEl.textContent = 'Listening...';
-      } catch {
-        statusEl.textContent = 'Mic permission denied';
-      }
-    } else {
-      mediaRecorder.stop();
-      isRecording = false;
-      recBtn.classList.remove('lt-recording');
-      recLabel.textContent = 'Record Mic';
-    }
-  });
-
-  fileInput.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (file) await runTranscription(file);
-    fileInput.value = '';
-  });
-
-  // --- 5. COPY & INSERT INTO LUMA ---
-  copyBtn.addEventListener('click', () => {
-    if (!outputEl.value) return;
-    navigator.clipboard.writeText(outputEl.value);
-    copyBtn.textContent = 'Copied!';
-    setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
-  });
-
-  sendLumaBtn.addEventListener('click', () => {
-    const text = outputEl.value.trim();
-    const lumaPrompt = document.getElementById('prompt');
-    if (!text || !lumaPrompt) return;
-    lumaPrompt.value = lumaPrompt.value ? lumaPrompt.value + ' ' + text : text;
-    lumaPrompt.dispatchEvent(new Event('input'));
-    lumaPrompt.focus();
-  });
-</script>
+  // --- 4. MIC RECORDING &
 </body>
 </html>
