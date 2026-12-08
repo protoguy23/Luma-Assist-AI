@@ -675,7 +675,7 @@ renderHistory();loadModels();checkHealth();
 
 <div id="lumaVisionPanel">
   <h3>👁️ Luma Vision</h3>
-  <p>Envie uma imagem para eu analisar!</p>
+  <p>Send me images for analysis...</p>
 
   <input type="file" id="lumaVisionFile" accept="image/*">
 
@@ -683,7 +683,7 @@ renderHistory();loadModels();checkHealth();
 
   <input
     id="lumaVisionQuestion"
-    placeholder="O que você quer saber?"
+    placeholder="What you wanna know?"
   >
 
   <button id="lumaVisionAnalyze">Analisar imagem</button>
@@ -722,27 +722,27 @@ renderHistory();loadModels();checkHealth();
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      status.textContent = "A imagem deve ter até 10 MB.";
+      status.textContent = "The image MAX is 10MB";
       return;
     }
 
     selectedImage = file;
     preview.src = URL.createObjectURL(file);
     preview.style.display = "block";
-    status.textContent = "Imagem carregada!";
+    status.textContent = "Image Loaded!";
   };
 
   document.getElementById("lumaVisionAnalyze").onclick = async () => {
     if (!selectedImage) {
-      status.textContent = "Escolha uma imagem primeiro!";
+      status.textContent = "Upload an image first...";
       return;
     }
 
-    status.textContent = "🔍 Luma está analisando...";
+    status.textContent = "🔍 Luma is on analysis...";
 
     const formData = new FormData();
     formData.append("image", selectedImage);
-    formData.append("question", question.value || "Descreva esta imagem.");
+    formData.append("question", question.value || "Describe this image");
 
     try {
       const response = await fetch("/api/vision", {
@@ -756,9 +756,9 @@ renderHistory();loadModels();checkHealth();
         throw new Error(data.error || "Erro ao analisar imagem.");
       }
 
-      status.textContent = "🤖 Luma: " + data.answer;
+      status.textContent = " Luma: " + data.answer;
     } catch (error) {
-      status.textContent = "Erro: " + error.message;
+      status.textContent = "Error: " + error.message;
     }
   };
 })();
