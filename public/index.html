@@ -744,12 +744,14 @@ renderHistory();loadModels();checkHealth();
     formData.append("image", selectedImage);
     formData.append("question", question.value || "Describe this image");
 
-    try {
-      const response = await fetch("/api/vision", {
-        method: "POST",
-        body: formData
-      });
-
+ 
+const response = await fetch(
+  new URL("/api/vision", window.location.origin).href,
+  {
+    method: "POST",
+    body: formData
+  }
+);
       const data = await response.json();
 
       if (!response.ok) {
