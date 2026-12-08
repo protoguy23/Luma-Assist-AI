@@ -602,88 +602,153 @@ renderHistory();loadModels();checkHealth();
 })();
 </script>
   
+
 <style>
-#luma-eye-launcher {
-  all: unset;
-  position: fixed !important;
-  right: 24px !important;
-  bottom: 24px !important;
-  width: 64px !important;
-  height: 64px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 50% !important;
-  background: #7957ff !important;
-  color: white !important;
-  font-size: 30px !important;
-  cursor: pointer !important;
-  z-index: 2147483647 !important;
-  box-shadow: 0 4px 25px #7957ff88 !important;
+#luma-vision-launcher {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  width: 62px;
+  height: 62px;
+  border: 2px solid #a78bfa;
+  border-radius: 50%;
+  background: linear-gradient(135deg,#8b5cf6,#5b21b6);
+  color: white;
+  font-size: 27px;
+  cursor: pointer;
+  z-index: 999999;
+  box-shadow: 0 5px 25px #8b5cf688;
+  transition: transform .2s;
 }
 
-#luma-eye-launcher:hover {
+#luma-vision-launcher:hover {
   transform: scale(1.1);
 }
 
-#luma-eye-panel {
+#luma-vision-panel {
   display: none;
-  position: fixed !important;
-  right: 24px !important;
-  bottom: 100px !important;
-  width: 320px !important;
-  max-width: calc(100vw - 48px) !important;
-  padding: 18px !important;
-  background: #171722 !important;
-  color: white !important;
-  border: 1px solid #7957ff !important;
-  border-radius: 16px !important;
-  z-index: 2147483646 !important;
-  font-family: Arial, sans-serif;
+  position: fixed;
+  right: 25px;
+  bottom: 100px;
+  width: 340px;
+  max-width: calc(100vw - 40px);
+  max-height: 75vh;
+  overflow-y: auto;
   box-sizing: border-box;
+  padding: 20px;
+  background: #171722;
+  color: white;
+  border: 1px solid #7957ff;
+  border-radius: 18px;
+  box-shadow: 0 10px 40px #0009;
+  z-index: 999998;
+  font-family: inherit;
 }
 
-#luma-eye-panel textarea {
+#luma-vision-panel h3 {
+  margin-top: 0;
+}
+
+#luma-vision-panel input,
+#luma-vision-panel textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
   margin: 10px 0;
   background: #252535;
   color: white;
-  border: 1px solid #555;
+  border: 1px solid #45455c;
   border-radius: 10px;
+}
+
+#luma-vision-panel textarea {
+  resize: vertical;
+}
+
+#luma-vision-panel button {
+  padding: 11px 15px;
+  border: none;
+  border-radius: 10px;
+  background: #7957ff;
+  color: white;
+  cursor: pointer;
+  margin: 5px 3px 5px 0;
+  font-weight: bold;
+}
+
+#luma-vision-panel button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+#luma-vision-preview {
+  display: none;
+  width: 100%;
+  max-height: 190px;
+  object-fit: contain;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+
+#luma-vision-status {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 </style>
 
-<button id="luma-eye-launcher" type="button">👁️</button>
+<button id="luma-vision-launcher" type="button"
+  title="Luma Vision">👁️</button>
 
-<div id="luma-eye-panel">
+<div id="luma-vision-panel">
   <h3>👁️ Luma Vision</h3>
-  <p>Upload an image for Luma to understand.</p>
+  <p>Give Luma an image to understand!</p>
 
-  <input id="luma-eye-file" type="file" accept="image/*">
+  <input
+    id="luma-vision-file"
+    type="file"
+    accept="image/png,image/jpeg,image/webp"
+  >
 
-  <img id="luma-eye-preview"
-       style="display:none;width:100%;max-height:160px;object-fit:contain;margin-top:10px;">
+  <img id="luma-vision-preview" alt="Image preview">
 
-  <textarea id="luma-eye-question" rows="3"
-    placeholder="Ask Luma about this image..."></textarea>
+  <textarea
+    id="luma-vision-question"
+    rows="3"
+    placeholder="Ask Luma about this image..."
+  ></textarea>
 
-  <button id="luma-eye-analyze" type="button">Analyze Image</button>
-  <button id="luma-eye-close" type="button">Close</button>
+  <button id="luma-vision-analyze" type="button">
+    Analyze Image
+  </button>
 
-  <p id="luma-eye-status">Ready!</p>
+  <button id="luma-vision-close" type="button"
+    style="background:#343443">
+    Close
+  </button>
+
+  <p id="luma-vision-status">Ready to analyze!</p>
 </div>
 
 <script>
 (() => {
-  const button = document.getElementById("luma-eye-launcher");
-  const panel = document.getElementById("luma-eye-panel");
-  const close = document.getElementById("luma-eye-close");
-  const file = document.getElementById("luma-eye-file");
-  const preview = document.getElementById("luma-eye-preview");
+  const $ = id => document.getElementById(id);
 
-  button.addEventListener("click", () => {
+  const launcher = $("luma-vision-launcher");
+  const panel = $("luma-vision-panel");
+  const fileInput = $("luma-vision-file");
+  const preview = $("luma-vision-preview");
+  const question = $("luma-vision-question");
+  const analyze = $("luma-vision-analyze");
+  const close = $("luma-vision-close");
+  const status = $("luma-vision-status");
+
+  let selectedImage = null;
+  let previewURL = null;
+
+  // Open and close panel
+  launcher.addEventListener("click", () => {
     panel.style.display =
       panel.style.display === "block" ? "none" : "block";
   });
@@ -692,23 +757,92 @@ renderHistory();loadModels();checkHealth();
     panel.style.display = "none";
   });
 
-  file.addEventListener("change", () => {
-    const selected = file.files[0];
-    if (!selected) return;
+  // Image selection
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
 
-    if (!selected.type.startsWith("image/")) {
-      document.getElementById("luma-eye-status").textContent =
-        "Please select an image.";
+    selectedImage = null;
+
+    if (previewURL) URL.revokeObjectURL(previewURL);
+
+    preview.style.display = "none";
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      status.textContent = "Please select a PNG, JPG or WEBP image.";
+      fileInput.value = "";
       return;
     }
 
-    preview.src = URL.createObjectURL(selected);
+    if (file.size > 8 * 1024 * 1024) {
+      status.textContent = "Image must be smaller than 8 MB.";
+      fileInput.value = "";
+      return;
+    }
+
+    selectedImage = file;
+    previewURL = URL.createObjectURL(file);
+    preview.src = previewURL;
     preview.style.display = "block";
-    document.getElementById("luma-eye-status").textContent =
-      "Image uploaded!";
+
+    status.textContent = "Image uploaded! Ask Luma anything.";
   });
+
+  // Analyze image
+  analyze.addEventListener("click", async () => {
+    if (!selectedImage) {
+      status.textContent = "Please upload an image first!";
+      return;
+    }
+
+    analyze.disabled = true;
+    status.textContent = "🔍 Luma is analyzing your image...";
+
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(
+          new Error("Could not read image.")
+        );
+
+        reader.readAsDataURL(selectedImage);
+      });
+
+      const response = await fetch("/api/vision", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          image: image,
+          question: question.value.trim() ||
+            "Describe this image."
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Image analysis failed.");
+      }
+
+      status.textContent = "🤖 Luma:\n\n" + data.answer;
+
+    } catch (error) {
+      console.error("Luma Vision:", error);
+      status.textContent = "Error: " + error.message;
+    } finally {
+      analyze.disabled = false;
+    }
+  });
+
+  console.log("Luma Vision initialized successfully!");
 })();
 </script>
+
 
 </body>
 </html>
