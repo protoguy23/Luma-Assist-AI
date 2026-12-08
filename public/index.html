@@ -617,7 +617,7 @@ renderHistory();loadModels();checkHealth();
   font-size: 27px;
   cursor: pointer;
   z-index: 999999;
-  box-shadow: 0 5px 25px #8b5cf688;
+  box-shadow: 0 5px 25px #7957ff88;
   transition: transform .2s;
 }
 
@@ -630,7 +630,7 @@ renderHistory();loadModels();checkHealth();
   position: fixed;
   right: 25px;
   bottom: 100px;
-  width: 340px;
+  width: 350px;
   max-width: calc(100vw - 40px);
   max-height: 75vh;
   overflow-y: auto;
@@ -643,10 +643,6 @@ renderHistory();loadModels();checkHealth();
   box-shadow: 0 10px 40px #0009;
   z-index: 999998;
   font-family: inherit;
-}
-
-#luma-vision-panel h3 {
-  margin-top: 0;
 }
 
 #luma-vision-panel input,
@@ -692,9 +688,20 @@ renderHistory();loadModels();checkHealth();
 
 #luma-vision-status {
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.6;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+#luma-vision-result {
+  display: none;
+  padding: 12px;
+  margin-top: 12px;
+  background: #252535;
+  border-radius: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>
 
@@ -703,7 +710,7 @@ renderHistory();loadModels();checkHealth();
 
 <div id="luma-vision-panel">
   <h3>👁️ Luma Vision</h3>
-  <p>Give Luma an image to understand!</p>
+  <p>Upload an image and let Luma understand it!</p>
 
   <input
     id="luma-vision-file"
@@ -729,10 +736,13 @@ renderHistory();loadModels();checkHealth();
   </button>
 
   <p id="luma-vision-status">Ready to analyze!</p>
+  <div id="luma-vision-result"></div>
 </div>
 
 <script>
 (() => {
+  "use strict";
+
   const $ = id => document.getElementById(id);
 
   const launcher = $("luma-vision-launcher");
@@ -743,11 +753,12 @@ renderHistory();loadModels();checkHealth();
   const analyze = $("luma-vision-analyze");
   const close = $("luma-vision-close");
   const status = $("luma-vision-status");
+  const result = $("luma-vision-result");
 
   let selectedImage = null;
   let previewURL = null;
 
-  // Open and close panel
+  // Open and close Luma Vision
   launcher.addEventListener("click", () => {
     panel.style.display =
       panel.style.display === "block" ? "none" : "block";
@@ -757,36 +768,87 @@ renderHistory();loadModels();checkHealth();
     panel.style.display = "none";
   });
 
+  // Compress image locally in the browser
+  async function compressImage(file) {
+    if (!window.createImageBitmap) {
+      throw new Error("Your browser does not support image compression.");
+    }
+
+    const bitmap = await createImageBitmap(file);
+
+    try {
+      const maxDimension = 1024;
+
+      const scale = Math.min(
+        1,
+        maxDimension / Math.max(bitmap.width, bitmap.height)
+      );
+
+      const canvas = document.createElement("canvas");
+
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+      const context = canvas.getContext("2d");
+
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      context.drawImage(
+        bitmap,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+
+      return canvas.toDataURL("image/jpeg", 0.75);
+    } finally {
+      bitmap.close();
+    }
+  }
+
   // Image selection
   fileInput.addEventListener("change", () => {
     const file = fileInput.files[0];
 
     selectedImage = null;
+    result.style.display = "none";
 
-    if (previewURL) URL.revokeObjectURL(previewURL);
+    if (previewURL) {
+      URL.revokeObjectURL(previewURL);
+      previewURL = null;
+    }
 
     preview.style.display = "none";
 
     if (!file) return;
 
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      status.textContent = "Please select a PNG, JPG or WEBP image.";
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowed.includes(file.type)) {
+      status.textContent = "Please select a JPG, PNG or WEBP image.";
       fileInput.value = "";
       return;
     }
 
-    if (file.size > 8 * 1024 * 1024) {
-      status.textContent = "Image must be smaller than 8 MB.";
+    if (file.size > 25 * 1024 * 1024) {
+      status.textContent = "Please choose an image smaller than 25 MB.";
       fileInput.value = "";
       return;
     }
 
     selectedImage = file;
     previewURL = URL.createObjectURL(file);
+
     preview.src = previewURL;
     preview.style.display = "block";
 
-    status.textContent = "Image uploaded! Ask Luma anything.";
+    status.textContent = "Image uploaded! Ready to analyze.";
   });
 
   // Analyze image
@@ -797,19 +859,18 @@ renderHistory();loadModels();checkHealth();
     }
 
     analyze.disabled = true;
-    status.textContent = "🔍 Luma is analyzing your image...";
+    result.style.display = "none";
 
     try {
-      const image = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
+      status.textContent = "Compressing image...";
 
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(
-          new Error("Could not read image.")
-        );
+      const image = await compressImage(selectedImage);
 
-        reader.readAsDataURL(selectedImage);
-      });
+      if (image.length > 7 * 1024 * 1024) {
+        throw new Error("Image is still too large. Try a smaller image.");
+      }
+
+      status.textContent = "🔍 Luma is analyzing your image...";
 
       const response = await fetch("/api/vision", {
         method: "POST",
@@ -819,7 +880,7 @@ renderHistory();loadModels();checkHealth();
         body: JSON.stringify({
           image: image,
           question: question.value.trim() ||
-            "Describe this image."
+            "Describe this image in detail."
         })
       });
 
@@ -829,11 +890,19 @@ renderHistory();loadModels();checkHealth();
         throw new Error(data.error || "Image analysis failed.");
       }
 
-      status.textContent = "🤖 Luma:\n\n" + data.answer;
+      if (!data.answer) {
+        throw new Error("Luma returned an empty response.");
+      }
+
+      result.textContent = "🤖 " + data.answer;
+      result.style.display = "block";
+
+      status.textContent = "Analysis complete!";
 
     } catch (error) {
       console.error("Luma Vision:", error);
       status.textContent = "Error: " + error.message;
+
     } finally {
       analyze.disabled = false;
     }
@@ -842,7 +911,6 @@ renderHistory();loadModels();checkHealth();
   console.log("Luma Vision initialized successfully!");
 })();
 </script>
-
 
 </body>
 </html>
