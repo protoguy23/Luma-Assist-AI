@@ -23,6 +23,99 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/models", (_req, res) => res.json({ models: MODELS, defaultModel: DEFAULT_MODEL }));
 
+app.post("/api/vision", async (req, res) => {
+  const key = process.env.GROQ_API_KEY;
+
+  if (!key) {
+    return res.status(503).json({
+      error: "Groq API key is not configured."
+    });
+  }
+
+  try {
+    const { image, question } = req.body || {};
+
+    if (
+      typeof image !== "string" ||
+      !/^data:image\/(png|jpeg|webp);base64,/i.test(image)
+    ) {
+      return res.status(400).json({
+        error: "Please upload a valid PNG, JPG or WEBP image."
+      });
+    }
+
+    if (image.length > 11 * 1024 * 1024) {
+      return res.status(413).json({
+        error: "Image is too large. Please use a smaller image."
+      });
+    }
+
+    const prompt =
+      typeof question === "string" && question.trim()
+        ? question.trim().slice(0, 4000)
+        : "Describe this image in detail.";
+
+    const groqResponse = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${key}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "qwen/qwen3.8-27b",
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are Luma Vision, the visual understanding assistant of Luma AI. Analyze uploaded images carefully, read visible text when possible, and answer the user's questions clearly and naturally."
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: prompt
+              },
+              {
+                type: "image_url",
+                image_url: {
+                  url: image
+                }
+              }
+            ]
+          }
+        ],
+        max_completion_tokens: 1024
+      })
+    });
+
+    const result = await groqResponse.json();
+
+    if (!groqResponse.ok) {
+      console.error("Groq Vision API error:", result);
+
+      return res.status(502).json({
+        error: result.error?.message || "Groq image analysis failed."
+      });
+    }
+
+    const answer = result.choices?.[0]?.message?.content;
+
+    if (!answer) {
+      throw new Error("Groq returned an empty response.");
+    }
+
+    res.json({ answer });
+
+  } catch (error) {
+    console.error("Luma Vision error:", error);
+
+    res.status(500).json({
+      error: error.message || "Image analysis failed."
+    });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   const key = process.env.GROQ_API_KEY;
   if (!key) return res.status(503).json({ error: "Groq API key is not configured. Add GROQ_API_KEY to your .env file." });
