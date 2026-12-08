@@ -153,3 +153,4 @@ app.post("/api/vision", express.json({ limit: "12mb" }), async (req, res) => {
     });
   }
 });
+app.use(express.json({ limit: "12mb" }));
