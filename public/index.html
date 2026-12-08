@@ -601,169 +601,31 @@ renderHistory();loadModels();checkHealth();
   });
 })();
 </script>
-  
-<!-- LUMA VISION -->
-<style>
-#lumaVisionInput {
-  display: none;
-}
-
-#lumaVisionPanel {
-  display: none;
-  position: fixed;
-  bottom: 90px;
-  right: 22px;
-  width: min(360px, calc(100vw - 30px));
-  padding: 18px;
-  border-radius: 18px;
-  background: #15151f;
-  color: white;
-  border: 1px solid #353548;
-  box-shadow: 0 10px 40px #0008;
-  z-index: 99999;
-  font-family: inherit;
-}
-
-#lumaVisionPanel img {
-  width: 100%;
-  max-height: 190px;
-  object-fit: contain;
-  border-radius: 12px;
-  margin: 12px 0;
-}
-
-#lumaVisionPanel input {
-  width: 100%;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid #45455c;
-  background: #222231;
-  color: white;
-  box-sizing: border-box;
-  margin-bottom: 10px;
-}
-
-#lumaVisionPanel button {
-  padding: 11px 15px;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  background: #7357ff;
-  color: white;
-  font-weight: bold;
-}
-
-#lumaVisionButton {
-  position: fixed;
-  bottom: 22px;
-  right: 22px;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  border: none;
-  background: #7357ff;
-  color: white;
-  font-size: 23px;
-  cursor: pointer;
-  z-index: 99998;
-}
-</style>
-
-<input type="file" id="lumaVisionInput" accept="image/*">
-
-<button id="lumaVisionButton" title="Luma Vision">👁️</button>
-
-<div id="lumaVisionPanel">
-  <h3>👁️ Luma Vision</h3>
-  <p>Send me images for analysis...</p>
-
-  <input type="file" id="lumaVisionFile" accept="image/*">
-
-  <img id="lumaVisionPreview" style="display:none">
-
-  <input
-    id="lumaVisionQuestion"
-    placeholder="What you wanna know?"
-  >
-
-  <button id="lumaVisionAnalyze">Analisar imagem</button>
-  <button id="lumaVisionClose" style="background:#333">Fechar</button>
-
-  <p id="lumaVisionStatus"></p>
-</div>
 
 <script>
-(() => {
-  const panel = document.getElementById("lumaVisionPanel");
+document.addEventListener("DOMContentLoaded", () => {
   const button = document.getElementById("lumaVisionButton");
-  const fileInput = document.getElementById("lumaVisionFile");
-  const preview = document.getElementById("lumaVisionPreview");
-  const question = document.getElementById("lumaVisionQuestion");
-  const status = document.getElementById("lumaVisionStatus");
+  const panel = document.getElementById("lumaVisionPanel");
+  const close = document.getElementById("lumaVisionClose");
 
-  let selectedImage = null;
-
-  button.onclick = () => {
-    panel.style.display =
-      panel.style.display === "block" ? "none" : "block";
-  };
-
-  document.getElementById("lumaVisionClose").onclick = () => {
-    panel.style.display = "none";
-  };
-
-  fileInput.onchange = () => {
-    const file = fileInput.files[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      status.textContent = "Selecione uma imagem válida.";
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      status.textContent = "The image MAX is 10MB";
-      return;
-    }
-
-    selectedImage = file;
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = "block";
-    status.textContent = "Image Loaded!";
-  };
-
-  document.getElementById("lumaVisionAnalyze").onclick = async () => {
-    if (!selectedImage) {
-      status.textContent = "Upload an image first...";
-      return;
-    }
-
-    status.textContent = "🔍 Luma is on analysis...";
-
-    const formData = new FormData();
-    formData.append("image", selectedImage);
-    formData.append("question", question.value || "Describe this image");
-
- 
-const response = await fetch(
-  new URL("/api/vision", window.location.origin).href,
-  {
-    method: "POST",
-    body: formData
+  if (!button || !panel) {
+    console.error("Luma Vision: elementos não encontrados!");
+    return;
   }
-);
-      const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || "Erro ao analisar imagem.");
-      }
+  button.addEventListener("click", () => {
+    panel.style.display =
+      getComputedStyle(panel).display === "none"
+        ? "block"
+        : "none";
+  });
 
-      status.textContent = " Luma: " + data.answer;
-    } catch (error) {
-      status.textContent = "Error: " + error.message;
-    }
-  };
-})();
+  if (close) {
+    close.addEventListener("click", () => {
+      panel.style.display = "none";
+    });
+  }
+});
 </script>
 </body>
 </html>
