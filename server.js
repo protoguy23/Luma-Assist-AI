@@ -107,3 +107,49 @@ app.post("/api/chat", async (req, res) => {
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`Luma is running at http://localhost:${port}`));
+
+app.post("/api/vision", express.json({ limit: "12mb" }), async (req, res) => {
+  try {
+    const { image, question } = req.body;
+
+    if (!image || !image.startsWith("data:image/")) {
+      return res.status(400).json({
+        error: "Please upload an image."
+      });
+    }
+
+    const completion = await groq.chat.completions.create({
+      model: "meta-llama/llama-4-scout-17b-16e-instruct",
+      messages: [
+        {
+          role: "system",
+          content: "You are Luma Vision, an image understanding assistant. Describe images and answer questions about them."
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: question || "Describe this image."
+            },
+            {
+              type: "image_url",
+              image_url: { url: image }
+            }
+          ]
+        }
+      ],
+      max_completion_tokens: 1024
+    });
+
+    res.json({
+      answer: completion.choices[0].message.content
+    });
+
+  } catch (error) {
+    console.error("Vision error:", error);
+    res.status(500).json({
+      error: error.message
+    });
+  }
+});
